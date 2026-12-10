@@ -9,7 +9,7 @@ def main():
 
     config = rs.config()
 
-    config.enable_stream(rs.stream.color, 640, 480, rs.format.bgr8, 30)
+    config.enable_stream(rs.stream.color, 1280, 720, rs.format.bgr8, 30)
 
     profile = pipeline.start(config)
 
@@ -34,3 +34,4 @@ def main():
 
 if __name__ == "__main__":
     print("Starting camera...")
+    main()

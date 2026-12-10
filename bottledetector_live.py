@@ -21,6 +21,8 @@ from typing import List
 import numpy as np
 import cv2
 
+import pyrealsense2 as rs
+
 
 class BottleDetector:
 
@@ -77,30 +79,63 @@ class BottleDetector:
                     points=bbox, scores=scores, label=0
                 )
             )  
+
+        if len(norfair_detections) > 0:
+            print("BBOX: ", bbox)
+            print("SCORES: ", scores)
+
+
         return norfair_detections, bbox
 
 
 if __name__ == "__main__":
 
 
-    cap = cv2.VideoCapture(0)
+    # For built-in camera
+    # cap = cv2.VideoCapture(0)
+
+    # For RealSense camera
+
+    pipeline = rs.pipeline()
+    config = rs.config()
+
+    config.enable_stream(rs.stream.color, 640, 480, rs.format.bgr8, 30)
+
+    profile = pipeline.start(config)
+
     model = BottleDetector()
 
     while True:
-        ret, frame = cap.read()
 
-        if not ret:
-            break
+        # For built-in camera
+        # ret, frame = cap.read()
+
+        # if not ret:
+        #     break
+
+        # For RealSense camera
+        frames = pipeline.wait_for_frames()
+        color_frame = frames.get_color_frame()
+        if not color_frame:
+            continue
+
+        frame = np.asanyarray(color_frame.get_data())
+    
+        
+        nf_detections, pos = model.predict_frame(frame, 0.5)
+
+        if len(pos) > 0:
+            # add rectangle to frame
+            print("Bottle detected!")
+            cv2.rectangle(frame, [int(pos[0][0]), int(pos[0][1])], [int(pos[1][0]), int(pos[1][1])], (0, 0, 0), 3)
 
         cv2.imshow('Live Video', frame)
-        nf_detections, pos = model.predict_frame(frame, 0.5)
+
         print(pos)
         print(len(nf_detections))
 
         if cv2.waitKey(1) & 0xFF == ord('q'):
             break
 
-    cap.release()
-    cv2.destroyAllWindows()
-
-
+    # cap.release()
+    # cv2.destroyAllWindows()

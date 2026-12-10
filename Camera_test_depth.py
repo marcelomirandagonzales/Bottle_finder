@@ -4,8 +4,9 @@ import cv2
 
 pipeline = rs.pipeline()
 print("Starting camera...")
-pipeline.start() # Start streaming
-print("test")
+config = rs.config()
+config.enable_stream(rs.stream.depth, 1280, 720, rs.format.z16, 30)
+pipeline.start(config)
 
 try:
     while True:
@@ -19,8 +20,6 @@ try:
         # print(f"The camera is facing an object {dist:.5f} meters away", end="\r")
 
         depth_image = np.asanyarray(depth_frame.get_data())
-
-        print("Depth image shape:", depth_image.shape)
 
         depth_8bit = cv2.convertScaleAbs(depth_image, alpha=0.03)
         depth_colormap = cv2.applyColorMap(depth_8bit, cv2.COLORMAP_JET)

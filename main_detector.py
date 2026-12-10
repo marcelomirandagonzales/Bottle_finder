@@ -22,8 +22,11 @@ def main():
     config = rs.config()
 
     config.enable_stream(rs.stream.color, 1280, 720, rs.format.bgr8, 30)
+    config.enable_stream(rs.stream.depth, 1280, 720, rs.format.z16, 30)
 
     profile = pipeline.start(config)
+
+    align = rs.align(rs.stream.color)
 
     try:
         while True:
@@ -57,19 +60,10 @@ def main():
                 cv2.imwrite("Images/detected_bottle.jpg", color_image)
 
                 try:
+                    # Aligning the depth frame to the color frame
+                    aligned_frames = align.process(frames)
 
-                    print("Stopping camera...")
-                    pipeline.stop()
-
-                    # Switch to depth mode
-                    pipeline = rs.pipeline()
-                    config = rs.config()
-                    config.enable_stream(rs.stream.depth, 1280, 720, rs.format.z16, 30)
-                    pipeline.start(config)
-
-                    # Getting the depth frame 
-                    frames = pipeline.wait_for_frames()
-                    depth_frame = frames.get_depth_frame()
+                    depth_frame = aligned_frames.get_depth_frame()
 
                     #print size of depth frame
                     print("Depth frame size:", depth_frame.get_width(), "x", depth_frame.get_height())
@@ -99,31 +93,38 @@ def main():
                         else:
                             continue
 
+                    print("--------------------------------------------------------------------")
 
                     print("Max distance: ", max(distances))
                     print("Min distance: ", min(distances))
-                    print(f"The camera is facing an object {np.mean(distances):.5f} meters away", end="\r")
+
+                    mean_distance = np.mean(distances)
+                    print("FIRST MEAN DISTANCE: ", mean_distance)
+
+                    print("Variance of distances: ", np.var(distances))
+
+                    while np.var(distances) > 0.003:
+                        print("--------------------------------------------------------------------")
+                        #Keep lower 75% of distances
+                        print("Variance too high, filtering distances...")
+                        threshold = np.percentile(distances, 75)
+                        distances = [d for d in distances if d < threshold]
+                        print("Variance of distances: ", np.var(distances))
+
+                    print("--------------------------------------------------------------------")
+                    print("Mean distance after filtering: ", np.mean(distances))
 
                     # Plot histogram of distances and pause script until user closes the plot
-
                     plt.hist(distances, bins=30)
                     plt.title("Histogram of distances")
                     plt.xlabel("Distance (m)")
                     plt.ylabel("Frequency")
                     plt.show()
 
+                    print("Mean distance after filtering: ", np.mean(distances))
+
                     input("Press Enter to continue...")
 
-
-                    pipeline.stop()
-
-                    pipeline = rs.pipeline()
-
-                    config = rs.config()
-
-                    config.enable_stream(rs.stream.color, 640, 480, rs.format.bgr8, 30)
-
-                    profile = pipeline.start(config)
 
                 except Exception as e:
                     print(f"Error occurred while getting depth: {e}")
