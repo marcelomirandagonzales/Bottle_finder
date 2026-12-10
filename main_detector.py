@@ -1,3 +1,7 @@
+# This is the main file that runs the bottle detector and gets the distance to the detected bottle using a RealSense camera. 
+
+
+
 import bottledetector_live as bd
 import Camera_frames
 
